@@ -185,6 +185,72 @@ const songs = [
   ] },
 ];
 
+// One token per sung note; spaces in each token preserve word boundaries.
+const practiceLyrics = [
+  [
+    'Bri|lha, |bri|lha, es|tre|li|nha,',
+    'Faz |a |noi|te |bri|lhar |mais.',
+    'Lá |no |céu |eu |ve|jo |luz,',
+    'Que |pra |ca|sa |me |con|duz.',
+    'Bri|lha, |bri|lha, es|tre|li|nha,',
+    'Faz |a |noi|te |bri|lhar |mais.',
+  ],
+  [
+    'Pa|ra|béns |pra |vo|cê!',
+    'Ho|je |tem |fes|ta, |sim!',
+    'Que o |seu |ri|so |bri|lhe |mais!',
+    'Va|mos |to|dos |can|tar!',
+  ],
+  [
+    'Ir|mão |Jo|ão,',
+    'Ir|mão |Jo|ão,',
+    'Vem |to|car!',
+    'Vem |to|car!',
+    'To|ca |o |si|no |já!',
+    'To|ca |o |si|no |já!',
+    'Dlim, |dlom, |dlim!',
+    'Dlim, |dlom, |dlim!',
+  ],
+  [
+    'Ma|ry |viu |um |cor|dei|ro,',
+    'Tão |bran|qui|nho |no |sol.',
+    'Foi |cor|ren|do a|té |a es|co|la,',
+    'E |de|pois |vol|tou.',
+  ],
+  [
+    'A |pon|te |de |Lon|dres |cai,',
+    'Cai, |cai, |cai, |sem |pa|rar.',
+    'Va|mos |fa|zer |ou|tra |já,',
+    'Pra |gen|te an|dar.',
+  ],
+];
+
+function lyricChart(parent, bars, lines) {
+  const chart = el('section', '', 'lyric-chart', parent);
+  chart.setAttribute('aria-label', 'Letra com acordes');
+  let currentChord = '';
+  const melody = bars.flatMap(bar => bar.notes.map(note => {
+    const chord = bar.chords.find(change => change.beat === note.beat);
+    if (chord) currentChord = chord.name;
+    return currentChord;
+  }));
+  let position = 0;
+  for (const line of lines) {
+    const row = el('div', '', 'lyric-line', chart);
+    let segment, previousChord;
+    for (const syllable of line.split('|')) {
+      const chord = melody[position++];
+      if (!segment || chord !== previousChord) {
+        const group = el('span', '', 'lyric-chunk', row);
+        el('strong', chord, 'lyric-chord', group);
+        segment = el('span', '', 'lyric-syllables', group);
+        previousChord = chord;
+      }
+      segment.textContent += syllable;
+    }
+  }
+}
+
 function unpackBar([harmony, melody]) {
   const chords = harmony.split(' ').filter(Boolean).map(item => {
     const [name, beat = '0'] = item.split('@');
@@ -282,14 +348,8 @@ function songLibrary(parent) {
       drawScore(content, song, bars);
       return;
     }
-    el('p', 'Cada cartão é um compasso. As cifras indicam quando trocar de acorde.', 'music-help', content);
-    const grid = el('ol', '', 'chord-chart', content);
-    bars.forEach((bar, i) => {
-      const card = el('li', '', 'music-panel', grid);
-      el('span', i === 0 && bar.beats < song.meter ? 'Anacruse' : 'Compasso ' + (i + (bars[0].beats < song.meter ? 0 : 1)), 'music-help', card);
-      bar.chords.forEach(({ name, beat }) => el('strong', name + ' · tempo ' + (beat + 1), 'chart-chord', card));
-      el('span', bar.notes.map(note => songNoteName(note.step)).join(' · '), '', card);
-    });
+    el('p', 'Letra em português para cantar junto · versão de estudo', 'music-help', content);
+    lyricChart(content, bars, practiceLyrics[+choice.value]);
   }
   function playSong() {
     stopSong();

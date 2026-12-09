@@ -69,12 +69,20 @@
 .dictionary-key:focus-visible { z-index: 2; }
 .guitar-diagram { display: block; width: min(100%, 245px); margin: 0 auto; }
 .guitar-dot { fill: #6346cf; }
-.chord-chart {
-  display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
-  padding: 0; list-style: none;
+.lyric-chart {
+  padding: clamp(12px, 3vw, 22px);
+  border-radius: 14px;
+  background: #faf8ff;
+  color: #302454;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(.9rem, 2.4vw, 1.12rem);
+  line-height: 1.45;
 }
-.chord-chart li > span, .chart-chord { display: block; }
-.chart-chord { color: #4c369d; margin: 4px 0; }
+.lyric-line { margin-bottom: .75em; }
+.lyric-line:last-child { margin-bottom: 0; }
+.lyric-chunk { display: inline-grid; grid-template-rows: 1.45em auto; vertical-align: top; max-width: 100%; }
+.lyric-chord { color: #5938bc; font-weight: 800; }
+.lyric-syllables { white-space: break-spaces; }
 .song-score { display: block; width: 100%; max-width: 760px; margin: 10px 0; background: white; color: #302454; }
 .sheet-chord { fill: #4c369d; font-size: 18px; font-weight: 700; }
 .sheet-note-names { fill: #54476d; font-size: 12px; }

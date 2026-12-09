@@ -1,6 +1,6 @@
-const CACHE = 'degraus-v6';
+const CACHE = 'degraus-v7';
 const FILES = [
-  './index.html', './style.css?v=5', './app.js?v=5', './music.js?v=5',
+  './index.html', './style.css?v=6', './app.js?v=6', './music.js?v=6',
   './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './celebracao.gif',
 ];
 
