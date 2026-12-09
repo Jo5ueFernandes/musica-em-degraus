@@ -25,7 +25,39 @@ const modules=[
 function staff(parent,pos){let s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 320 110');s.setAttribute('class','staff');s.setAttribute('aria-label','Nota no pentagrama em clave de Sol');for(let i=0;i<5;i++)s.innerHTML+=`<line x1="10" x2="310" y1="${25+i*15}" y2="${25+i*15}" stroke="currentColor"/>`;s.innerHTML+='<text x="15" y="86" font-size="72" fill="currentColor">𝄞</text>';s.innerHTML+=`<ellipse cx="170" cy="${85-pos*7.5}" rx="9" ry="6" transform="rotate(-15 170 ${85-pos*7.5})" fill="#2867a4"/>`;parent.append(s)}
 function metro(parent){let l=el('label','Andamento: ', '',parent),input=document.createElement('input');input.type='number';input.min=40;input.max=200;input.value=60;l.append(input);l.append(' BPM');let dots=el('div','','',parent);for(let i=0;i<4;i++)el('span','','beat',dots);btn('Iniciar',()=>{stop();beat=0;let bpm=Math.max(40,Math.min(200,Number(input.value)||60));input.value=bpm;let tick=()=>{[...dots.children].forEach((d,i)=>d.classList.toggle('on',i===beat));tone(beat===0?88:81,.08);beat=(beat+1)%4};tick();timer=setInterval(tick,60000/bpm)},parent,'primary');btn('Parar',()=>{stop();[...dots.children].forEach(d=>d.classList.remove('on'))},parent)}
 function list(){clear();el('h2','🗺️ Sua aventura musical');el('p','Escolha uma missão, pratique e conquiste estrelas!');let g=el('div','','grid');modules.forEach((m,i)=>{let b=btn('',()=>lesson(i),g,'tile');el('span',`DEGRAU ${String(i+1).padStart(2,'0')} ${data[p].done.includes(i)?'· Concluído':''}`,'tag',b);el('span',['🎧','🪜','🎹','✨','🔐','⏱️','🎵','🤫','🎼','📏','🧩','🏆'][i],'mission-icon',b);el('strong',m[0],'',b);el('span',data[p].done.includes(i)?'⭐ Jogar novamente':'Começar missão →','mission-action',b)})}
-function lesson(i){clear();let m=modules[i],a=el('article','');btn('← Trilha',list,a);el('h2',m[0],'',a);el('p',m[1],'',a);el('h3','Missão prática','',a);el('p',m[2],'',a);if([5,6,7,11].includes(i))metro(a);if([2,3,9,10].includes(i))keyboard(a);let qbox=el('section','','',a),j=0;function question(){qbox.replaceChildren();if(j===m[3].length){if(!data[p].done.includes(i)){data[p].done.push(i);save()}el('h3','Missão concluída!','good',qbox);el('p','Você desbloqueou este degrau e ganhou 100 XP na primeira conclusão.','',qbox);btn(i<11?'Próximo degrau':'Ver conquistas',()=>i<11?lesson(i+1):passport(),qbox,'primary');return}let q=m[3][j],solved=false;el('h3',`Desafio ${j+1}/${m[3].length}: ${q[0]}`,'',qbox);if(q[3])btn('Ouvir os dois sons',()=>{tone(q[3][0]);setTimeout(()=>tone(q[3][1]),650)},qbox);if(q[4]!=null)staff(qbox,q[4]);let opts=el('div','','options',qbox),f=el('p','','feedback',qbox),next=btn('Continuar',()=>{j++;question()},qbox,'primary');next.disabled=true;function answer(v){if(solved)return;solved=v===q[2];f.textContent=solved?'⭐ Muito bem! Você acertou!':'Tente novamente. Você consegue!';f.className='feedback '+(solved?'good':'bad');next.disabled=!solved;if(solved){f.animate([{transform:'scale(.95)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:300})}}if(q[1].length)q[1].forEach((x,k)=>btn(x,()=>answer(k),opts));else keyboard(opts,answer,false).style.width='100%'}question()}
+function celebrateCompletion(index, container) {
+  const completed = data[p].done;
+  const firstCompletion = !completed.includes(index);
+  if (firstCompletion) {
+    completed.push(index);
+    save();
+  }
+
+  const trailComplete = modules.every((_, moduleIndex) => completed.includes(moduleIndex));
+  const justFinishedTrail = firstCompletion && trailComplete;
+  const celebration = el('div', '', 'card', container);
+  const heading = el('h3', justFinishedTrail
+    ? '🏆 Parabéns! Você completou a trilha!'
+    : '⭐ Parabéns! Você concluiu este degrau!', 'good', celebration);
+  heading.tabIndex = -1;
+  el('p', firstCompletion ? 'Você ganhou 100 XP!' : 'Muito bem por praticar de novo!', '', celebration);
+
+  if (justFinishedTrail) {
+    el('p', 'Você passou pelos 12 degraus. Continue tocando e experimentando o que aprendeu!', '', celebration);
+    btn('Ver minhas conquistas', passport, celebration, 'primary');
+  } else if (index + 1 < modules.length) {
+    el('p', `Sua próxima missão é ${modules[index + 1][0]}. Vamos lá?`, '', celebration);
+    btn('Ir para o próximo degrau →', () => lesson(index + 1), celebration, 'primary');
+  } else if (!trailComplete) {
+    el('p', 'Ainda há missões para descobrir. Vamos continuar?', '', celebration);
+    btn('Voltar à trilha →', list, celebration, 'primary');
+  } else {
+    btn('Ver minhas conquistas', passport, celebration, 'primary');
+  }
+
+  heading.focus();
+}
+function lesson(i){clear();let m=modules[i],a=el('article','');btn('← Trilha',list,a);el('h2',m[0],'',a);el('p',m[1],'',a);el('h3','Missão prática','',a);el('p',m[2],'',a);if([5,6,7,11].includes(i))metro(a);if([2,3,9,10].includes(i))keyboard(a);let qbox=el('section','','',a),j=0;function question(){qbox.replaceChildren();if(j===m[3].length){celebrateCompletion(i,qbox);return}let q=m[3][j],solved=false;el('h3',`Desafio ${j+1}/${m[3].length}: ${q[0]}`,'',qbox);if(q[3])btn('Ouvir os dois sons',()=>{tone(q[3][0]);setTimeout(()=>tone(q[3][1]),650)},qbox);if(q[4]!=null)staff(qbox,q[4]);let opts=el('div','','options',qbox),f=el('p','','feedback',qbox),next=btn('Continuar',()=>{j++;question()},qbox,'primary');next.disabled=true;function answer(v){if(solved)return;solved=v===q[2];f.textContent=solved?'⭐ Muito bem! Você acertou!':'Tente novamente. Você consegue!';f.className='feedback '+(solved?'good':'bad');next.disabled=!solved;if(solved){f.animate([{transform:'scale(.95)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:300})}}if(q[1].length)q[1].forEach((x,k)=>btn(x,()=>answer(k),opts));else keyboard(opts,answer,false).style.width='100%'}question()}
 function tools(){clear();el('h2','Laboratório musical');let a=el('article','');el('h3','Teclado livre','',a);keyboard(a);el('h3','Metrônomo','',a);metro(a);el('h3','Laboratório de acordes','',a);let root=document.createElement('select'),kind=document.createElement('select');chrom.forEach((n,i)=>root.add(new Option(n,i)));kind.add(new Option('Maior','4'));kind.add(new Option('Menor','3'));root.setAttribute('aria-label','Fundamental');kind.setAttribute('aria-label','Tipo de acorde');a.append(root,kind);let display=el('div','','',a);function draw(){display.replaceChildren();let r=+root.value,t=+kind.value,notes=[r,r+t,r+7];el('p',`Fundamental + ${t} + ${7-t} semitons. Teclas destacadas por classe de altura.`,'',display);keyboard(display,()=>{},true,notes.map(n=>n%12));btn('Ouvir acorde',()=>notes.forEach(n=>tone(60+n,.9)),display,'primary')}root.onchange=kind.onchange=draw;draw()}
 function passport(){clear();el('h2','Passaporte musical');let a=el('article','');let l=el('label','Apelido do aluno','',a),inp=document.createElement('input');inp.value=data[p].name;inp.maxLength=30;l.append(inp);btn('Salvar apelido',()=>{data[p].name=inp.value.trim()||`Aluno ${p+1}`;save()},a);modules.forEach((m,i)=>el('p',(data[p].done.includes(i)?'✓ ':'○ ')+m[0],'',a));el('p','O progresso fica neste navegador, sem conta online.','',a)}
 $('profile').onchange=()=>{p=+$('profile').value;update();list()};$('home').onclick=e=>{e.preventDefault();list()};$('lessons').onclick=list;$('tools').onclick=tools;$('passport').onclick=passport;const volumeInput=document.getElementById('volume');if(volumeInput){volumeInput.oninput=()=>{volume=Number(volumeInput.value)/100;if(master)master.gain.value=volume};document.getElementById('soundtest').onclick=()=>tone(69)}update();list();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
