@@ -44,3 +44,38 @@
   .celebration-art { display: none; }
   .celebration-still { display: block; font-size: clamp(64px, 16vw, 120px); }
 }
+
+.music-controls,.music-choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.music-controls label { display: grid; gap: 5px; margin: 0; max-width: 100%; }
+.music-controls select { max-width: 100%; }
+.music-choices button[aria-pressed="true"] { background: #ece5ff; border-color: #6346cf; }
+.music-help { color: #54476d; font-size: .875rem; }
+#view h4 { font-size: 1.3rem; margin-bottom: .5em; }
+#view h5 { font-size: 1.05rem; margin: 0 0 12px; }
+.chord-diagrams { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.music-panel { min-width: 0; background: #faf8ff; border: 1px solid #ded6f4; border-radius: 14px; padding: 12px; }
+.dictionary-keys { position: relative; height: 115px; margin-bottom: 12px; --key-width: calc(100% / 15); }
+.dictionary-key {
+  position: absolute; top: 0; padding: 0; border-radius: 0 0 5px 5px; min-height: 0;
+  border: 1px solid #6d5c95; box-shadow: none; font-size: clamp(9px, 1.4vw, 13px); font-weight: 750;
+  display: flex; align-items: end; justify-content: center; padding-bottom: 5px;
+}
+.dictionary-key.is-white { background: white; height: 100%; width: var(--key-width); left: calc(var(--key-position) * var(--key-width)); }
+.dictionary-key.is-black {
+  z-index: 1; background: #302454; color: white; height: 61%; width: calc(var(--key-width) * .68);
+  left: calc((var(--key-position) - .34) * var(--key-width));
+}
+.dictionary-key.is-chord-note { background: #ffd66b; color: #302454; }
+.dictionary-key:focus-visible { z-index: 2; }
+.guitar-diagram { display: block; width: min(100%, 245px); margin: 0 auto; }
+.guitar-dot { fill: #6346cf; }
+.chord-chart {
+  display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  padding: 0; list-style: none;
+}
+.chord-chart li > span, .chart-chord { display: block; }
+.chart-chord { color: #4c369d; margin: 4px 0; }
+.song-score { display: block; width: 100%; max-width: 760px; margin: 10px 0; background: white; color: #302454; }
+.sheet-chord { fill: #4c369d; font-size: 18px; font-weight: 700; }
+.sheet-note-names { fill: #54476d; font-size: 12px; }
+@media (max-width: 650px) { .chord-diagrams { grid-template-columns: minmax(0, 1fr); } }
