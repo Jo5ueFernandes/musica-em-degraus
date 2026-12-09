@@ -26,6 +26,7 @@ function staff(parent,pos){let s=document.createElementNS('http://www.w3.org/200
 function metro(parent){let l=el('label','Andamento: ', '',parent),input=document.createElement('input');input.type='number';input.min=40;input.max=200;input.value=60;l.append(input);l.append(' BPM');let dots=el('div','','',parent);for(let i=0;i<4;i++)el('span','','beat',dots);btn('Iniciar',()=>{stop();beat=0;let bpm=Math.max(40,Math.min(200,Number(input.value)||60));input.value=bpm;let tick=()=>{[...dots.children].forEach((d,i)=>d.classList.toggle('on',i===beat));tone(beat===0?88:81,.08);beat=(beat+1)%4};tick();timer=setInterval(tick,60000/bpm)},parent,'primary');btn('Parar',()=>{stop();[...dots.children].forEach(d=>d.classList.remove('on'))},parent)}
 function list(){clear();el('h2','🗺️ Sua aventura musical');el('p','Escolha uma missão, pratique e conquiste estrelas!');let g=el('div','','grid');modules.forEach((m,i)=>{let b=btn('',()=>lesson(i),g,'tile');el('span',`DEGRAU ${String(i+1).padStart(2,'0')} ${data[p].done.includes(i)?'· Concluído':''}`,'tag',b);el('span',['🎧','🪜','🎹','✨','🔐','⏱️','🎵','🤫','🎼','📏','🧩','🏆'][i],'mission-icon',b);el('strong',m[0],'',b);el('span',data[p].done.includes(i)?'⭐ Jogar novamente':'Começar missão →','mission-action',b)})}
 function celebrateCompletion(index, container) {
+  stop();
   const completed = data[p].done;
   const firstCompletion = !completed.includes(index);
   if (firstCompletion) {
@@ -35,27 +36,57 @@ function celebrateCompletion(index, container) {
 
   const trailComplete = modules.every((_, moduleIndex) => completed.includes(moduleIndex));
   const justFinishedTrail = firstCompletion && trailComplete;
-  const celebration = el('div', '', 'card', container);
-  const heading = el('h3', justFinishedTrail
-    ? '🏆 Parabéns! Você completou a trilha!'
-    : '⭐ Parabéns! Você concluiu este degrau!', 'good', celebration);
-  heading.tabIndex = -1;
-  el('p', firstCompletion ? 'Você ganhou 100 XP!' : 'Muito bem por praticar de novo!', '', celebration);
+  const dialog = el('dialog', '', 'celebration', container);
+  dialog.setAttribute('aria-labelledby', 'celebration-title');
+  const panel = el('div', '', 'celebration-panel', dialog);
+  const art = el('img', '', 'celebration-art', panel);
+  art.src = './celebracao.gif';
+  art.alt = '';
+  art.width = 192;
+  art.height = 120;
+  const still = el('span', '⭐', 'celebration-still', panel);
+  still.setAttribute('aria-hidden', 'true');
 
-  if (justFinishedTrail) {
-    el('p', 'Você passou pelos 12 degraus. Continue tocando e experimentando o que aprendeu!', '', celebration);
-    btn('Ver minhas conquistas', passport, celebration, 'primary');
-  } else if (index + 1 < modules.length) {
-    el('p', `Sua próxima missão é ${modules[index + 1][0]}. Vamos lá?`, '', celebration);
-    btn('Ir para o próximo degrau →', () => lesson(index + 1), celebration, 'primary');
+  const heading = el('h3', justFinishedTrail
+    ? 'Parabéns! Você completou a trilha!'
+    : 'Parabéns! Você subiu mais um degrau!', '', panel);
+  heading.id = 'celebration-title';
+  heading.tabIndex = -1;
+  const message = justFinishedTrail
+    ? 'Você passou por 12 missões e chegou aos seus primeiros acordes. Escolha uma música e experimente acompanhar com o que aprendeu!'
+    : firstCompletion
+      ? 'Você praticou, venceu o desafio e está um passo mais perto de tocar suas primeiras músicas!'
+      : 'Cada vez que você pratica, fica mais fácil ouvir, reconhecer e tocar. Valeu por tentar de novo!';
+  el('p', message, '', panel);
+  if (firstCompletion) el('p', '+100 XP', 'celebration-xp', panel);
+
+  let actionLabel = 'Ver minhas conquistas';
+  let action = passport;
+  if (!justFinishedTrail && index + 1 < modules.length) {
+    actionLabel = 'Começar o próximo degrau →';
+    action = () => lesson(index + 1);
+    el('p', `Próxima missão: ${modules[index + 1][0]}`, '', panel);
   } else if (!trailComplete) {
-    el('p', 'Ainda há missões para descobrir. Vamos continuar?', '', celebration);
-    btn('Voltar à trilha →', list, celebration, 'primary');
-  } else {
-    btn('Ver minhas conquistas', passport, celebration, 'primary');
+    actionLabel = 'Voltar à trilha →';
+    action = list;
+    el('p', 'Ainda há missões para descobrir. Vamos continuar?', '', panel);
   }
 
-  heading.focus();
+  const actions = el('div', '', 'celebration-actions', panel);
+  btn(actionLabel, () => {
+    dialog.close();
+    action();
+  }, actions, 'primary');
+  btn('Fechar celebração', () => dialog.close(), actions);
+  const open = () => {
+    dialog.showModal();
+    heading.focus();
+  };
+  const replay = btn('⭐ Ver celebração', open, container);
+  dialog.addEventListener('close', () => {
+    if (replay.isConnected && !dialog.open) replay.focus();
+  });
+  open();
 }
 function lesson(i){clear();let m=modules[i],a=el('article','');btn('← Trilha',list,a);el('h2',m[0],'',a);el('p',m[1],'',a);el('h3','Missão prática','',a);el('p',m[2],'',a);if([5,6,7,11].includes(i))metro(a);if([2,3,9,10].includes(i))keyboard(a);let qbox=el('section','','',a),j=0;function question(){qbox.replaceChildren();if(j===m[3].length){celebrateCompletion(i,qbox);return}let q=m[3][j],solved=false;el('h3',`Desafio ${j+1}/${m[3].length}: ${q[0]}`,'',qbox);if(q[3])btn('Ouvir os dois sons',()=>{tone(q[3][0]);setTimeout(()=>tone(q[3][1]),650)},qbox);if(q[4]!=null)staff(qbox,q[4]);let opts=el('div','','options',qbox),f=el('p','','feedback',qbox),next=btn('Continuar',()=>{j++;question()},qbox,'primary');next.disabled=true;function answer(v){if(solved)return;solved=v===q[2];f.textContent=solved?'⭐ Muito bem! Você acertou!':'Tente novamente. Você consegue!';f.className='feedback '+(solved?'good':'bad');next.disabled=!solved;if(solved){f.animate([{transform:'scale(.95)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:300})}}if(q[1].length)q[1].forEach((x,k)=>btn(x,()=>answer(k),opts));else keyboard(opts,answer,false).style.width='100%'}question()}
 function tools(){clear();el('h2','Laboratório musical');let a=el('article','');el('h3','Teclado livre','',a);keyboard(a);el('h3','Metrônomo','',a);metro(a);el('h3','Laboratório de acordes','',a);let root=document.createElement('select'),kind=document.createElement('select');chrom.forEach((n,i)=>root.add(new Option(n,i)));kind.add(new Option('Maior','4'));kind.add(new Option('Menor','3'));root.setAttribute('aria-label','Fundamental');kind.setAttribute('aria-label','Tipo de acorde');a.append(root,kind);let display=el('div','','',a);function draw(){display.replaceChildren();let r=+root.value,t=+kind.value,notes=[r,r+t,r+7];el('p',`Fundamental + ${t} + ${7-t} semitons. Teclas destacadas por classe de altura.`,'',display);keyboard(display,()=>{},true,notes.map(n=>n%12));btn('Ouvir acorde',()=>notes.forEach(n=>tone(60+n,.9)),display,'primary')}root.onchange=kind.onchange=draw;draw()}
